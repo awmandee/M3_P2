@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+   <head>
+      <meta charset="UTF-8" />
+      <title>Manajemen Transaksi</title>
+      <style>
+         body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f3ff;
+            margin: 40px;
+         }
+         .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+         }
+         h1 {
+            text-align: center;
+            color: #5b21b6;
+         }
+         label {
+            display: block;
+            margin-top: 10px;
+            color: #333;
+         }
+         input {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+         }
+         button {
+            background-color: #7c3aed;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            cursor: pointer;
+            margin-top: 15px;
+         }
+         button:hover {
+            background-color: #5b21b6;
+         }
+         table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+         }
+         th,
+         td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+         }
+         th {
+            background-color: #ede9fe;
+         }
+         .status-selesai {
+            color: green;
+            font-weight: bold;
+         }
+      </style>
+   </head>
+   <body>
+      <div class="container">
+         <h1>💳 Manajemen Transaksi</h1>
+
+         <h3>Tambah Transaksi Baru</h3>
+         <label>ID Produk:</label>
+         <input
+            type="number"
+            id="id_produk"
+            placeholder="Masukkan ID Produk (min 1)"
+            min="1"
+         />
+         <label>Jumlah:</label>
+         <input
+            type="number"
+            id="jumlah"
+            placeholder="Masukkan Jumlah (min 1)"
+            min="1"
+         />
+         <button onclick="createTransaksi()">Tambah Transaksi</button>
+
+         <h3>Data Transaksi</h3>
+         <table>
+            <thead>
+               <tr>
+                  <th>ID Transaksi</th>
+                  <th>Tanggal</th>
+                  <th>ID Produk</th>
+                  <th>Jumlah</th>
+                  <th>Total Harga</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+               </tr>
+            </thead>
+            <tbody id="isiTabel"></tbody>
+         </table>
+      </div>
+
+      <script>
+         const API_READ = "https://api.roniprsty.com/transaksi/read.php";
+         const API_CREATE = "https://api.roniprsty.com/transaksi/create.php";
+         const API_UPDATE = "https://api.roniprsty.com/transaksi/update.php";
+
+         // 🔹 Fungsi Read (menampilkan semua data transaksi)
+         async function loadTransaksi() {
+            const res = await fetch(API_READ);
+            const data = await res.json();
+            const tbody = document.getElementById("isiTabel");
+            tbody.innerHTML = "";
+
+            const arr = Array.isArray(data) ? data : [data];
+            arr.forEach((tr) => {
+               const row = document.createElement("tr");
+               row.innerHTML = `
+          <td>${tr.id_transaksi}</td>
+          <td>${tr.tanggal_transaksi}</td>
+          <td>${tr.id_produk}</td>
+          <td>${tr.jumlah}</td>
+          <td>${tr.total_harga}</td>
+          <td class="${
+             tr.status_transaksi === "Selesai" ? "status-selesai" : ""
+          }">
+            ${tr.status_transaksi}
+          </td>
+          <td><button onclick="updateStatus(${
+             tr.id_transaksi
+          })">Update Status</button></td>
+        `;
+               tbody.appendChild(row);
+            });
+         }
+
+         // 🔹 Fungsi Create (menambahkan transaksi baru)
+         async function createTransaksi() {
+            const id_produk = document.getElementById("id_produk").value.trim();
+            const jumlah = document.getElementById("jumlah").value.trim();
+
+            if (!id_produk || !jumlah) {
+               alert("Data tidak lengkap!");
+               return;
+            }
+
+            if (parseInt(id_produk) < 1 || parseInt(jumlah) < 1) {
+               alert("ID Produk dan Jumlah tidak boleh kurang dari 1!");
+               return;
+            }
+
+            const formData = new FormData();
+            formData.append("id_produk", id_produk);
+            formData.append("jumlah", jumlah);
+
+            try {
+               const res = await fetch(API_CREATE, {
+                  method: "POST",
+                  body: formData,
+               });
+               const result = await res.json();
+
+               if (result.message) alert(result.message);
+               else alert("Transaksi berhasil ditambahkan!");
+
+               await loadTransaksi();
+            } catch (e) {
+               alert("Gagal menambahkan transaksi!");
+            }
+         }
+
+         // 🔹 Fungsi Update (ubah status jadi “Selesai”)
+         async function updateStatus(id) {
+            const formData = new FormData();
+            formData.append("id_transaksi", id);
+
+            try {
+               const res = await fetch(API_UPDATE, {
+                  method: "POST",
+                  body: formData,
+               });
+               const result = await res.json();
+
+               alert(result.message || "Status berhasil diupdate!");
+               await loadTransaksi();
+            } catch (e) {
+               alert("Gagal update status transaksi!");
+            }
+         }
+
+         // Jalankan otomatis saat halaman dibuka
+         document.addEventListener("DOMContentLoaded", loadTransaksi);
+      </script>
+   </body>
+</html>
